@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning Poker — Create or join a room</title>
+<style>
+ :root{color-scheme:dark}
+ *{box-sizing:border-box}
+ body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+      background:#0f1220;color:#e9ecff;font:16.5px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+ main{width:100%;max-width:540px;background:#191d33;border:1px solid #2b3154;border-radius:14px;padding:26px}
+ h1{font-size:24px;margin:0 0 8px} h2{font-size:19px;margin:0 0 12px}
+ p,ol{color:#a3abd4} label{display:block;margin-top:12px}
+ input{width:100%;background:#11142a;border:1px solid #2b3154;color:inherit;border-radius:9px;padding:11px 12px;font:inherit;margin:6px 0 12px}
+ button{width:100%;background:#6c8cff;color:#fff;border:0;border-radius:9px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+ button:disabled{opacity:.5;cursor:wait} button.ghost{background:#262b4d}
+ hr{border:0;border-top:1px solid #2b3154;margin:24px 0}
+ .err{background:#3a1b1b;border:1px solid #7c2d2d;color:#ffb4b4;padding:12px;border-radius:9px;margin-bottom:16px}
+ ol{padding-left:22px} code{background:#11142a;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Planning Poker</h1>
+ <p>Create a room, then share its link or key with your team.</p>
+ <div id="error" class="err" role="alert" {% if not error %}hidden{% endif %}>{{ error or '' }}</div>
+ <form id="createForm">
+  <label for="roomName">Session name (optional)</label>
+  <input id="roomName" placeholder="Sprint 42 refinement" maxlength="80">
+  <button id="createButton" type="submit">Create room</button>
+ </form>
+ <ol>
+  <li>The person who creates a room is its admin.</li>
+  <li>Enter your name to open the room, then share the invite link or room key.</li>
+  <li>The admin sets the task, reveals results, and closes each round to save its history.</li>
+ </ol>
+ <hr>
+ <h2>Join an existing room</h2>
+ <form id="joinForm">
+  <label for="roomKey">Room key or invite link</label>
+  <input id="roomKey" placeholder="abcd-1234-efgh" required autocomplete="off">
+  <button id="joinButton" class="ghost" type="submit">Join room</button>
+ </form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function showError(message){ $('error').textContent = message; $('error').hidden = !message; }
+async function request(path, options){
+ const response = await fetch(path, options);
+ const data = await response.json();
+ if(!response.ok) throw new Error(data.error || 'Request failed. Please try again.');
+ return data;
+}
+$('createForm').addEventListener('submit', async event => {
+ event.preventDefault(); $('createButton').disabled = true; showError('');
+ try{
+  const data = await request('/api/rooms', {method:'POST', headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({room_name:$('roomName').value.trim()})});
+  sessionStorage.setItem('pp_token_' + data.room_id, data.token);
+  location.assign('/r/' + encodeURIComponent(data.room_id));
+ }catch(error){ showError(error.message); $('createButton').disabled = false; }
+});
+$('joinForm').addEventListener('submit', async event => {
+ event.preventDefault(); $('joinButton').disabled = true; showError('');
+ try{
+  const input = $('roomKey').value.trim();
+  let key = input;
+  if(input.includes('/')){
+   const url = new URL(input, location.origin);
+   const match = url.pathname.match(/^\/r\/([^/]+)\/?$/);
+   if(!match) throw new Error('Enter a room key or an invite link ending in /r/room-key.');
+   key = decodeURIComponent(match[1]);
+  }
+  if(!/^[a-z0-9]{4}(?:-[a-z0-9]{4}){2}$/.test(key)) throw new Error('Enter a valid room key, such as abcd-1234-efgh.');
+  const data = await request('/api/rooms/' + encodeURIComponent(key));
+  location.assign('/r/' + encodeURIComponent(data.room_id));
+ }catch(error){ showError(error.message); $('joinButton').disabled = false; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My estimation archives{% endblock %}
+{% block body %}
+<header>
+  <h1>📁 My estimation archives</h1>
+  <span class="small mut">Rooms where you have been an admin</span>
+  <span class="spacer"></span>
+  <span class="small mut" id="who"></span>
+  <a class="small" href="/">← Planning Poker</a>
+</header>
+
+<div class="wrap archives">
+  <div class="card">
+    <h2>Rooms</h2>
+    <div id="list" class="mut small">Loading…</div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 id="archTitle">Archive</h2>
+      <span>
+        <button class="ghost slim" id="tabMd">Markdown</button>
+        <button class="ghost slim" id="tabJson">JSON</button>
+      </span>
+    </div>
+    <div id="archMeta" class="small mut"></div>
+    <pre id="archBody" class="doc">Select a room on the left.</pre>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/archives.js') }}"></script>
+{% endblock %}

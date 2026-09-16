@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Planning Poker — Room{% endblock %}
+{% block body %}
+<div id="nameDialog" class="overlay" hidden>
+  <div class="card auth">
+    <h2 id="nameTitle">Join this room</h2>
+    <div id="nameInfo" class="help"></div>
+    <label class="small mut" for="displayName">Name your team will see</label>
+    <input id="displayName" maxlength="40" placeholder="e.g. Alex">
+    <p class="small mut">You are signed in as <b id="nameEmail"></b>. The same e-mail always
+       returns to the same seat — vote, notes and role included.</p>
+    <button id="btnEnter" class="wide">Enter room</button>
+    <div id="nameError" class="small bad-txt"></div>
+  </div>
+</div>
+
+<header>
+  <h1>🃏 Planning Poker</h1>
+  <span class="tag" id="roomTag"></span>
+  <span class="tag" id="roundTag"></span>
+  <span class="tag" id="meTag"></span>
+  <span class="tag" id="stateTag"></span>
+  <span class="spacer"></span>
+  <button class="ghost" id="btnCopy">🔗 Copy invite link</button>
+  <span id="copyMsg" class="small ok-txt"></span>
+  <a class="small" href="/archives" target="_blank">📁 Archives</a>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <div id="error" class="banner err" hidden></div>
+    <div id="closedBanner" class="banner closed" hidden></div>
+
+    <div class="card">
+      <h2>Task / user story</h2>
+      <div id="taskView"></div>
+      <div id="adminTask" hidden>
+        <label class="small mut">Title</label>
+        <input id="taskTitle" placeholder="Task / user story title">
+        <label class="small mut mt">Description</label>
+        <textarea id="taskDesc"
+          placeholder="As a … I want … so that … · acceptance criteria · risks · unknowns"></textarea>
+        <div class="row mt">
+          <button id="btnSaveTask">💾 Save task</button>
+          <span id="taskMsg" class="small ok-txt"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your estimate</h2>
+      <div class="deck" id="deck"></div>
+      <p class="small mut" id="hesHint"></p>
+      <div id="myHesitations"></div>
+      <h2 class="mt">Your note / justification</h2>
+      <textarea id="note" placeholder="Why this number? assumptions, dependencies, unknowns…"></textarea>
+      <div class="row mt">
+        <button id="btnSaveNote">💾 Save note</button>
+        <span id="noteMsg" class="small ok-txt"></span>
+      </div>
+    </div>
+
+    <div class="card" id="adminPanel" hidden>
+      <h2>Admin controls</h2>
+      <div class="help">
+        <b>How a round works:</b> 1️⃣ write the task → 2️⃣ the team votes → 3️⃣
+        <b>Reveal results</b> shows every card, the notes and the hesitation report
+        (you may hide again and re-vote) → 4️⃣ once the team agrees, record the
+        <b>final agreed estimate</b> yourself (statistics are supporting information, never
+        an automatic decision) and press <b>Close round</b>: inputs lock and the round is
+        archived into this room's JSON file (plus a rendered markdown copy) → 5️⃣
+        <b>New round</b> clears the board for the next story.
+      </div>
+      <div class="row mt">
+        <button id="btnReveal">👁 Reveal results</button>
+        <button id="btnHide" class="ghost">🙈 Hide again</button>
+      </div>
+      <div class="row bottom mt">
+        <div class="grow">
+          <label class="small mut" for="finalEstimate">Final agreed estimate <b>(required)</b></label>
+          <select id="finalEstimate"></select>
+          <div class="small mut" id="finalHint"></div>
+        </div>
+        <button id="btnClose" class="ok">🔒 Close round</button>
+        <button id="btnNewRound" class="warn">➕ New round</button>
+      </div>
+      <div id="adminMsg" class="small ok-txt mt"></div>
+
+      <h2 class="mt">Admin role</h2>
+      <div class="row bottom">
+        <div class="grow">
+          <label class="small mut" for="adminSelect">Transfer the admin role to</label>
+          <select id="adminSelect"></select>
+        </div>
+        <button id="btnTransfer" class="ghost">⭐ Transfer</button>
+      </div>
+
+      <h2 class="mt">Room settings</h2>
+      <div class="row bottom">
+        <div class="grow">
+          <label class="small mut" for="ttl">Keep this room alive for</label>
+          <select id="ttl"></select>
+        </div>
+        <span id="ttlMsg" class="small ok-txt"></span>
+      </div>
+      <p class="small mut">Measured from the last activity. Choose “never expires” for
+         long-running sessions.</p>
+
+      <h2 class="mt">Archive</h2>
+      <p class="small mut" id="archiveInfo"></p>
+      <a class="small" href="/archives" target="_blank">Open the archive viewer →</a>
+    </div>
+
+    <div class="card" id="resultCard" hidden>
+      <h2>Results</h2><div id="results"></div>
+    </div>
+
+    <div class="card" id="logCard" hidden>
+      <h2>Activity audit trail (admin only, current round)</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h2>Participants</h2>
+      <table><tbody id="people"></tbody></table>
+      <p class="small mut" id="peopleHint"></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>window.ROOM_ID = {{ room_id | tojson }};</script>
+<script src="{{ url_for('static', filename='js/room.js') }}"></script>
+{% endblock %}

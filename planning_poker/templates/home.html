@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="centered">
+  <div class="card" style="width:500px">
+    <h1>🃏 Planning Poker — Fibonacci</h1>
+    <p class="mut small">Estimate user stories together, with hesitation analytics and a
+       structured per-room audit archive.</p>
+    {% if error %}<div class="banner err">{{ error }}</div>{% endif %}
+
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <span class="small mut" id="who">Not signed in</span>
+      <span>
+        <a class="small" href="/archives">📁 My archives</a>
+        <button class="ghost slim" id="signOut" hidden>Sign out</button>
+      </span>
+    </div>
+
+    <h2>Create a new room</h2>
+    <label class="small mut" for="roomName">Session name (optional)</label>
+    <input id="roomName" placeholder="Sprint 42 refinement" maxlength="80">
+    <button id="btnCreate" class="wide">Create room</button>
+    <ol class="small mut">
+      <li>The person who creates a room is its <b>admin</b>.</li>
+      <li>The admin enters the task and may <b>reveal</b> the results at any time.</li>
+      <li>Share the room link or key; everyone signs in with their e-mail, votes with
+          Fibonacci cards and can add a justification.</li>
+      <li>The admin records the <b>final agreed estimate</b> and closes the round —
+          it is archived as JSON (+ a rendered markdown file) for that room only.</li>
+      <li>Anyone who has been an admin of a room can read that room's archive.</li>
+    </ol>
+
+    <hr>
+
+    <h2>Join an existing room</h2>
+    <label class="small mut" for="roomKey">Room key or invite link</label>
+    <input id="roomKey" placeholder="abcd-1234-wxyz" maxlength="200">
+    <button id="btnJoin" class="wide ghost">Join room</button>
+    <div id="homeError" class="small bad-txt"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}

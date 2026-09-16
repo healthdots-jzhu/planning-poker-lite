@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planning Poker — Room</title>
+<style>
+ :root{--bg:#0f1220;--panel:#191d33;--line:#2b3154;--txt:#e9ecff;--mut:#a3abd4;
+       --acc:#6c8cff;--ok:#35c98a;--warn:#ffb454;--bad:#ff6b6b}
+ *{box-sizing:border-box}
+ body{margin:0;font:16.5px/1.6 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+ header{padding:13px 22px;background:var(--panel);border-bottom:1px solid var(--line);
+        display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+ h1{font-size:19px;margin:0}
+ .tag{font-size:13.5px;padding:4px 11px;border-radius:20px;background:#2a2f52;color:var(--mut)}
+ .tag.admin{background:#3a2b12;color:var(--warn)}
+ .tag.closed{background:#3a1b1b;color:var(--bad)}
+ .tag.revealed{background:#123a2a;color:var(--ok)}
+ .wrap{max-width:1200px;margin:0 auto;padding:20px;display:grid;gap:18px;grid-template-columns:1fr 350px}
+ @media(max-width:960px){.wrap{grid-template-columns:1fr}}
+ .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+ .card h2{font-size:14.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin:0 0 12px}
+ input,textarea,select{width:100%;background:#11142a;border:1px solid var(--line);color:var(--txt);
+        border-radius:9px;padding:10px 12px;font:inherit}
+ textarea{min-height:92px;resize:vertical}
+ input:disabled,textarea:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+ button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:10px 16px;font:inherit;
+        font-weight:600;cursor:pointer}
+ button.ghost{background:#262b4d}button.ok{background:var(--ok)}button.warn{background:#8a5a12}
+ button:disabled{opacity:.4;cursor:not-allowed}
+ .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+ .deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:11px}
+ .fib{aspect-ratio:2/3;border:2px solid var(--line);border-radius:11px;background:#11142a;
+      font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;
+      cursor:pointer;transition:.12s;user-select:none}
+ .fib:hover{transform:translateY(-3px);border-color:var(--acc)}
+ .fib.sel{background:var(--acc);border-color:#fff}
+ .deck.locked .fib{opacity:.45;cursor:not-allowed;transform:none}
+ table{width:100%;border-collapse:collapse;font-size:15px}
+ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+ th{color:var(--mut);font-size:13px;text-transform:uppercase}
+ .bar{height:10px;background:var(--acc);border-radius:5px;display:inline-block;vertical-align:middle}
+ .mut{color:var(--mut)}.small{font-size:14px}
+ .pill{display:inline-block;background:#2a2f52;border-radius:6px;padding:2px 8px;font-size:13px;margin:2px 3px 0 0}
+ .pill.hes{background:#3a2b12;color:var(--warn)}.pill.off{background:#33243a;color:#caa6e0}
+ .pill.adm{background:#3a2b12;color:var(--warn)}
+ .log{max-height:260px;overflow:auto;font-size:13.5px;font-family:ui-monospace,monospace}
+ .big{font-size:29px;font-weight:800;line-height:1.15}
+ .banner{padding:12px 14px;border-radius:9px;margin-bottom:14px;font-size:15px}
+ .banner.closed{background:#3a1b1b;border:1px solid #7c2d2d;color:#ffc2c2}
+ .banner.err{background:#3a1b1b;border:1px solid #7c2d2d;color:#ffb4b4}
+ .help{background:#11142a;border:1px dashed var(--line);border-radius:9px;padding:12px 14px;
+       font-size:14.5px;color:var(--mut)}
+ .help b{color:var(--txt)}
+ #gate{position:fixed;inset:0;background:#0b0e1af2;display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+ #gate .card{width:460px}
+ code{background:#11142a;padding:1px 6px;border-radius:5px}
+ .ok-txt{color:var(--ok)}
+ #archive{max-height:360px;overflow:auto;background:#11142a;border:1px solid var(--line);
+          border-radius:9px;padding:12px;margin-top:10px;display:none}
+ #archive pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13.5px;margin:0}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="card">
+    <h2 id="gateTitle">Join this room</h2>
+    <div id="gateInfo" class="help" style="margin-bottom:14px"></div>
+    <label class="small mut" for="name">Your name</label>
+    <input id="name" placeholder="e.g. Alex" maxlength="40" autofocus>
+    <p class="small mut">Re-joining with the <b>same name</b> restores your seat, your vote and
+       your role — no duplicate participant.</p>
+    <button id="gateBtn" style="width:100%">Enter room</button>
+    <div id="gateErr" class="small" style="color:var(--bad);margin-top:10px"></div>
+  </div>
+</div>
+
+<header>
+  <h1>🃏 Planning Poker</h1>
+  <span class="tag" id="roomTag"></span>
+  <span class="tag" id="roundTag"></span>
+  <span class="tag" id="meTag"></span>
+  <span class="tag" id="stateTag"></span>
+  <span style="flex:1"></span>
+  <button class="ghost" id="btnCopy">🔗 Copy invite link</button>
+  <span id="copyMsg" class="small ok-txt"></span>
+</header>
+
+<div class="wrap">
+  <div style="display:grid;gap:18px">
+    <div id="err" class="banner err" style="display:none"></div>
+    <div id="closedBanner" class="banner closed" style="display:none"></div>
+
+    <div class="card">
+      <h2>Task / user story</h2>
+      <div id="taskView"></div>
+      <div id="adminTask" style="display:none;margin-top:14px">
+        <label class="small mut">Title</label>
+        <input id="tTitle" placeholder="Task / user story title">
+        <label class="small mut" style="display:block;margin-top:10px">Description</label>
+        <textarea id="tDesc"
+          placeholder="As a … I want … so that … · acceptance criteria · risks · unknowns"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button id="btnTask">💾 Save task</button>
+          <span id="taskMsg" class="small ok-txt"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your estimate</h2>
+      <div class="deck" id="deck"></div>
+      <p class="small mut" id="hesHint"></p>
+      <div id="myHes"></div>
+      <h2 style="margin-top:16px">Your note / justification</h2>
+      <textarea id="note" placeholder="Why this number? assumptions, dependencies, unknowns…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="btnNote">💾 Save note</button>
+        <span id="noteMsg" class="small ok-txt"></span>
+      </div>
+    </div>
+
+    <div class="card" id="adminPanel" style="display:none">
+      <h2>Admin controls</h2>
+      <div class="help" style="margin-bottom:14px">
+        <b>How a round works:</b>
+        1️⃣ write the task → 2️⃣ the team votes → 3️⃣ <b>Reveal results</b> shows every card, the notes
+        and the hesitation report (you can hide again and re-vote) → 4️⃣ once the team has agreed,
+        record the <b>final agreed estimate</b> yourself — the statistics below are only supporting
+        information, never an automatic decision — and press <b>Close round</b>: this locks every
+        input and archives the round (task, votes, notes, hesitations, audit trail) into this room's
+        markdown file → 5️⃣ <b>New round</b> clears the board for the next story.
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button id="btnReveal">👁 Reveal results</button>
+        <button id="btnHide" class="ghost">🙈 Hide again</button>
+      </div>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1;min-width:240px">
+          <label class="small mut" for="final">Final agreed estimate <b>(required)</b></label>
+          <select id="final"></select>
+          <div class="small mut" id="finalHint"></div>
+        </div>
+        <button id="btnClose" class="ok">🔒 Close round</button>
+        <button id="btnNew" class="warn">➕ New round</button>
+      </div>
+      <div id="adminMsg" class="small ok-txt" style="margin-top:10px"></div>
+
+      <h2 style="margin-top:20px">Admin role</h2>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1;min-width:240px">
+          <label class="small mut" for="adminSel">Transfer the admin role to</label>
+          <select id="adminSel"></select>
+        </div>
+        <button id="btnTransfer" class="ghost">⭐ Transfer</button>
+      </div>
+
+      <h2 style="margin-top:20px">Room settings</h2>
+      <div class="row" style="align-items:flex-end">
+        <div style="flex:1;min-width:240px">
+          <label class="small mut" for="ttl">Keep this room alive for</label>
+          <select id="ttl"></select>
+        </div>
+        <span id="ttlMsg" class="small ok-txt"></span>
+      </div>
+      <p class="small mut">Measured from the last activity in the room.
+         Choose “never expires” for long-running sessions.</p>
+
+      <h2 style="margin-top:20px">Archive (this room only)</h2>
+      <div class="row">
+        <button id="btnArchive" class="ghost">📁 View archive</button>
+        <span class="small mut" id="archiveInfo"></span>
+      </div>
+      <div id="archive"><pre id="archivePre"></pre></div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none">
+      <h2>Results</h2><div id="results"></div>
+    </div>
+
+    <div class="card" id="logCard" style="display:none">
+      <h2>Activity audit trail (admin only, current round)</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div style="display:grid;gap:18px;align-content:start">
+    <div class="card">
+      <h2>Participants</h2>
+      <table><tbody id="people"></tbody></table>
+      <p class="small mut" style="margin-bottom:0" id="peopleHint"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const ROOM_ID = location.pathname.split('/').filter(Boolean).pop();
+const $ = id => document.getElementById(id);
+let S = null, poll = null;
+
+/* ---------- per-TAB identity (sessionStorage, not a cookie) ---------- */
+async function token(){
+  const k = 'pp_token_' + ROOM_ID;
+  let t = sessionStorage.getItem(k);
+  if(!t){ t = (await (await fetch('/api/token')).json()).token; sessionStorage.setItem(k, t); }
+  return t;
+}
+async function api(path, body){
+  const r = await fetch('/api/r/' + encodeURIComponent(ROOM_ID) + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: {'Content-Type':'application/json', 'X-Poker-Token': await token()},
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const d = await r.json().catch(()=>({error:'Unexpected server response'}));
+  if(!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+function showErr(m){ $('err').textContent = m || ''; $('err').style.display = m ? 'block' : 'none'; }
+function flash(id,msg){ $(id).textContent = msg;
+  setTimeout(()=>{ if($(id).textContent===msg) $(id).textContent=''; }, 2200); }
+
+/* ---------- dirty-field tracking ---------- */
+function dirty(el){ el.dataset.dirty = '1'; }
+function clean(el){ delete el.dataset.dirty; }
+function setVal(el, v){ if(el.dataset.dirty !== '1' && el.value !== v) el.value = v; }
+['tTitle','tDesc','note','final','ttl','adminSel'].forEach(id=>{
+  const el = $(id);
+  el.addEventListener('input', ()=>dirty(el));
+  el.addEventListener('change', ()=>dirty(el));
+});
+
+/* ---------- join screen ---------- */
+(async function initGate(){
+  try{
+    const info = await api('/info');
+    if(info.is_creator && !info.creator_claimed){
+      $('gateTitle').textContent = 'You created this room';
+      $('gateInfo').replaceChildren(frag([
+        b('You are the admin of this room.'),
+        ' Enter your name to open it, then use ', b('Copy invite link'),
+        ' to share the room with your team — nobody can join until they have the link or the room key ',
+        code(ROOM_ID), '.'
+      ]));
+      $('gateBtn').textContent = 'Open room as admin';
+    } else {
+      $('gateTitle').textContent = info.room_name;
+      const parts = ['Joining ', b(info.room_name), ' (key ', code(ROOM_ID), ').'];
+      if(info.admin_name) parts.push(' Admin: ', b(info.admin_name), '.');
+      if(info.participant_count) parts.push(' Already in the room: '
+        + info.participant_count + ' participant(s).');
+      $('gateInfo').replaceChildren(frag(parts));
+      $('gateBtn').textContent = 'Enter room';
+    }
+    if(info.my_name) $('name').value = info.my_name;
+  }catch(e){ $('gateErr').textContent = e.message; }
+})();
+
+function b(t){ const e=document.createElement('b'); e.textContent=t; return e; }
+function code(t){ const e=document.createElement('code'); e.textContent=t; return e; }
+function frag(nodes){ const f=document.createDocumentFragment();
+  nodes.forEach(n=>f.append(n)); return f; }
+
+async function join(){
+  try{
+    const d = await api('/join', {name: $('name').value});
+    $('gate').style.display='none';
+    render(d);
+    if(!poll) poll = setInterval(refresh, 1500);
+  }catch(e){ $('gateErr').textContent = e.message; }
+}
+$('gateBtn').addEventListener('click', join);
+$('name').addEventListener('keydown', e => { if(e.key==='Enter') join(); });
+
+/* ---------- actions ---------- */
+async function refresh(){
+  try{
+    const d = await api('/state');
+    if(d.me){ render(d); showErr(''); }
+    else { clearInterval(poll); poll = null; $('gate').style.display='flex'; }
+  }catch(e){ showErr(e.message); }
+}
+async function vote(v){
+  if(!S || S.closed) return;
+  try{ render(await api('/vote',{value:v})); showErr(''); }catch(e){ showErr(e.message); }
+}
+$('deck').addEventListener('click', e => {
+  const card = e.target.closest('.fib');
+  if(card) vote(card.dataset.value);
+});
+
+$('btnTask').addEventListener('click', async () => {
+  try{
+    const d = await api('/task',{title:$('tTitle').value, description:$('tDesc').value});
+    clean($('tTitle')); clean($('tDesc')); render(d); flash('taskMsg','saved ✓'); showErr('');
+  }catch(e){ showErr(e.message); }
+});
+$('btnNote').addEventListener('click', async () => {
+  try{
+    const d = await api('/note',{note:$('note').value});
+    clean($('note')); render(d); flash('noteMsg','saved ✓'); showErr('');
+  }catch(e){ showErr(e.message); }
+});
+$('btnReveal').addEventListener('click', () => reveal(true));
+$('btnHide').addEventListener('click', () => reveal(false));
+async function reveal(v){
+  try{ render(await api('/reveal',{revealed:v})); showErr(''); }catch(e){ showErr(e.message); }
+}
+$('btnClose').addEventListener('click', async () => {
+  const f = $('final').value;
+  if(!f){ showErr('Select the final agreed estimate before closing the round.'); return; }
+  if(!confirm('Close round ' + S.round + ' with the final agreed estimate "' + f +
+              '"?\n\nAll inputs will be locked and the round archived to this room\'s file.')) return;
+  try{
+    const d = await api('/close',{final_estimate:f});
+    clean($('final')); render(d);
+    flash('adminMsg','✅ Round closed — archived to ' + d.saved_to); showErr('');
+  }catch(e){ showErr('Round NOT closed — ' + e.message); }
+});
+$('btnNew').addEventListener('click', async () => {
+  if(!confirm('Start a new round? The board, task and final estimate will be cleared.')) return;
+  try{
+    const d = await api('/new_round',{});
+    ['tTitle','tDesc','note','final'].forEach(id=>{ clean($(id)); $(id).value=''; });
+    $('adminMsg').textContent=''; $('archive').style.display='none'; render(d); showErr('');
+  }catch(e){ showErr(e.message); }
+});
+$('btnTransfer').addEventListener('click', async () => {
+  const sel = $('adminSel'), id = sel.value;
+  if(!id){ showErr('Select a participant first.'); return; }
+  const label = sel.options[sel.selectedIndex].textContent;
+  if(!confirm('Transfer the admin role to ' + label + '?\nYou will lose the admin controls.')) return;
+  try{ clean(sel); render(await api('/transfer_admin',{user_id:id})); showErr(''); }
+  catch(e){ showErr(e.message); }
+});
+$('ttl').addEventListener('change', async () => {
+  try{ clean($('ttl'));
+       render(await api('/settings',{ttl_hours: parseInt($('ttl').value,10)}));
+       flash('ttlMsg','saved ✓'); showErr(''); }catch(e){ showErr(e.message); }
+});
+$('btnArchive').addEventListener('click', async () => {
+  const box = $('archive');
+  if(box.style.display === 'block'){ box.style.display='none'; return; }
+  try{
+    const d = await api('/history');
+    $('archivePre').textContent = d.exists ? d.content
+      : 'Nothing archived yet for this room — close a round first.';
+    $('archiveInfo').textContent = 'history/' + d.name;
+    box.style.display = 'block'; showErr('');
+  }catch(e){ showErr(e.message); }
+});
+$('btnCopy').addEventListener('click', () => {
+  const url = S ? S.room_url : location.href;
+  navigator.clipboard.writeText(url).then(()=>flash('copyMsg','copied ✓'))
+    .catch(()=>flash('copyMsg','copy failed'));
+});
+
+/* ---------- render ---------- */
+function ttlLabel(h){ return h === 0 ? 'never expires'
+  : (h < 24 ? h + ' hour' + (h>1?'s':'') : (h/24) + ' day' + (h>24?'s':'')); }
+
+function render(s){
+  S = s;
+  const locked = s.closed, admin = s.me.is_admin;
+
+  $('roomTag').textContent = s.room_name + ' · ' + s.room_id;
+  $('roundTag').textContent = 'Round ' + s.round;
+  $('meTag').textContent = s.me.name + (admin ? ' · admin' : '');
+  $('meTag').className = 'tag' + (admin ? ' admin' : '');
+  $('stateTag').textContent = locked ? 'CLOSED' : (s.revealed ? 'REVEALED' : 'VOTING');
+  $('stateTag').className = 'tag ' + (locked ? 'closed' : (s.revealed ? 'revealed' : ''));
+
+  $('closedBanner').style.display = locked ? 'block' : 'none';
+  if(locked){
+    $('closedBanner').replaceChildren(frag([
+      '🔒 ', b('Round ' + s.round + ' is closed and archived.'),
+      ' Voting, notes and task fields are read-only.',
+      admin ? ' Use “New round” for the next story.'
+            : ' Waiting for the admin to start a new round.'
+    ]));
+  }
+
+  // task (no HTML from user input)
+  const tv = $('taskView');
+  if(s.task_title || s.task_description){
+    const t = document.createElement('div');
+    t.style.cssText = 'font-size:20px;font-weight:700';
+    t.textContent = s.task_title || '(untitled)';
+    const d = document.createElement('div');
+    d.className = 'mut'; d.style.whiteSpace = 'pre-wrap';
+    d.textContent = s.task_description;
+    tv.replaceChildren(t, d);
+  } else {
+    const m = document.createElement('span'); m.className = 'mut';
+    m.textContent = admin ? 'Enter the task title and description below.'
+                          : 'Waiting for the admin to enter the task description…';
+    tv.replaceChildren(m);
+  }
+  $('adminTask').style.display = admin ? 'block' : 'none';
+  setVal($('tTitle'), s.task_title);
+  setVal($('tDesc'),  s.task_description);
+  $('tTitle').disabled = $('tDesc').disabled = $('btnTask').disabled = locked;
+
+  // deck
+  $('deck').className = 'deck' + (locked ? ' locked' : '');
+  $('deck').replaceChildren(...s.cards.map(c => {
+    const el = document.createElement('div');
+    el.className = 'fib' + (s.me.vote === c ? ' sel' : '');
+    el.dataset.value = c;
+    el.textContent = c;
+    return el;
+  }));
+  $('hesHint').textContent = 'Switching to the next/previous card after '
+      + s.hesitation_threshold + 's or more of thinking is recorded as a hesitation.';
+  $('myHes').replaceChildren(...s.me.hesitations.map(h => {
+    const p = document.createElement('span'); p.className = 'pill hes';
+    p.textContent = 'you hesitated ' + h.pair + ' (+' + h.gap + 's)';
+    return p;
+  }));
+
+  // note
+  setVal($('note'), s.me.note);
+  $('note').disabled = $('btnNote').disabled = locked;
+
+  // admin panel
+  $('adminPanel').style.display = admin ? 'block' : 'none';
+  if(admin){
+    $('btnReveal').disabled = locked || s.revealed;
+    $('btnHide').disabled   = locked || !s.revealed;
+    $('btnNew').disabled    = !locked;
+
+    // Final agreed estimate: blank until the admin records the agreement.
+    const sel = $('final');
+    const keep = locked ? s.final_estimate : (sel.dataset.dirty === '1' ? sel.value : '');
+    sel.replaceChildren(opt('', '— select the agreed value —'),
+                        ...s.cards.map(c => opt(c, c, c === keep)));
+    sel.value = keep || '';
+    sel.disabled = locked;
+    $('btnClose').disabled = locked || !sel.value;
+    $('finalHint').textContent = locked
+      ? 'Recorded in the archive as the team commitment.'
+      : 'The tool never decides for you: pick the number the team agreed on. '
+        + 'The statistics below are supporting information only.';
+
+    // Transfer admin: one dropdown instead of N buttons (value = opaque id)
+    const asel = $('adminSel');
+    if(asel.dataset.dirty !== '1'){
+      const others = s.participants.filter(p => !p.is_me);
+      asel.replaceChildren(
+        opt('', others.length ? '— select a participant —' : '— no other participant —'),
+        ...others.map(p => opt(p.id, p.name + (p.online ? '' : ' (left)'))));
+    }
+    $('btnTransfer').disabled = s.participants.length < 2;
+
+    const t = $('ttl');
+    if(t.dataset.dirty !== '1')
+      t.replaceChildren(...s.ttl_choices.map(h =>
+        opt(String(h), ttlLabel(h), h === s.ttl_hours)));
+
+    $('archiveInfo').textContent = s.rounds_saved
+      ? s.rounds_saved + ' round(s) archived in history/' + s.archive_file
+      : 'Nothing archived yet for this room.';
+  }
+
+  // participants (DOM built with textContent -> no injection possible)
+  const tbody = $('people');
+  tbody.replaceChildren(...s.participants.map(p => {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td');
+    td1.append(document.createTextNode(p.name + ' '));
+    if(p.is_admin) td1.append(pill('admin','adm'));
+    if(p.is_me)    td1.append(pill('you'));
+    if(!p.online)  td1.append(pill('left','off'));
+    if(p.has_note) td1.append(document.createTextNode(' 📝'));
+    if(p.hesitation_count) td1.append(pill(p.hesitation_count + ' hes.','hes'));
+    const td2 = document.createElement('td');
+    td2.style.textAlign = 'right';
+    if(p.vote !== null){ const strong=document.createElement('b');
+      strong.textContent = p.vote; td2.append(strong); }
+    else td2.textContent = p.has_voted ? '✅' : '…';
+    tr.append(td1, td2);
+    return tr;
+  }));
+  const hint = [document.createTextNode('Votes of people who leave are kept in the statistics (marked “left”).')];
+  if(s.admin_name && !s.admin_online)
+    hint.push(document.createTextNode(' The admin ('), b(s.admin_name),
+      document.createTextNode(') is offline; they keep the role and can reconnect with the same name.'));
+  $('peopleHint').replaceChildren(frag(hint));
+
+  // results
+  if(s.results){
+    $('resultCard').style.display = 'block';
+    renderResults(s);
+  } else { $('resultCard').style.display = 'none'; }
+
+  // audit trail: admin only
+  if(admin && s.activity){
+    $('logCard').style.display = 'block';
+    $('log').replaceChildren(...s.activity.map(a => {
+      const d = document.createElement('div');
+      d.append(document.createTextNode(a.ts + ' '), b(a.user),
+               document.createTextNode(' ' + a.action + (a.detail ? ' · ' + a.detail : '')));
+      return d;
+    }));
+  } else { $('logCard').style.display = 'none'; }
+}
+
+function opt(value, label, selected){
+  const o = document.createElement('option');
+  o.value = value; o.textContent = label; if(selected) o.selected = true;
+  return o;
+}
+function pill(text, extra){
+  const s = document.createElement('span');
+  s.className = 'pill' + (extra ? ' ' + extra : '');
+  s.textContent = text;
+  return s;
+}
+
+function renderResults(s){
+  const r = s.results, root = $('results');
+  root.replaceChildren();
+
+  const boxes = document.createElement('div');
+  boxes.className = 'row'; boxes.style.cssText = 'gap:26px;margin-bottom:14px';
+  boxes.append(
+    statBox('Final agreed', s.final_estimate || 'not recorded yet',
+            s.final_estimate ? 'var(--ok)' : 'var(--mut)'),
+    statBox('Unanimous', r.consensus ?? 'no'),
+    statBox('Median', r.median ?? '—'),
+    statBox('Average', r.average ?? '—'),
+    statBox('Range', (r.min ?? '—') + '–' + (r.max ?? '—')),
+    statBox('Voted', r.votes_cast + '/' + r.participants));
+  root.append(boxes, note('Median, average and range are supporting information only — '
+                          + 'the final estimate is the team’s decision.'));
+
+  const mx = Math.max(1, ...r.distribution.map(d => d.count));
+  const tbl = document.createElement('table');
+  tbl.innerHTML = '<thead><tr><th>Points</th><th>Votes</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  r.distribution.forEach(d => {
+    const tr = document.createElement('tr');
+    const c1 = document.createElement('td'); const s1 = document.createElement('b');
+    s1.textContent = d.value; c1.append(s1);
+    const c2 = document.createElement('td');
+    const bar = document.createElement('span');
+    bar.className = 'bar'; bar.style.width = (d.count / mx * 180) + 'px';
+    c2.append(bar, document.createTextNode(' ' + d.count));
+    tr.append(c1, c2); tb.append(tr);
+  });
+  tbl.append(tb); root.append(tbl);
+
+  root.append(h2('Hesitation analysis'));
+  if(r.hesitations.length){
+    const t = document.createElement('table');
+    t.innerHTML = '<thead><tr><th>Between</th><th>People</th><th>Events</th>'
+                + '<th>Avg re-think</th><th>Max</th><th>Who</th></tr></thead>';
+    const b2 = document.createElement('tbody');
+    r.hesitations.forEach(x => {
+      const tr = document.createElement('tr');
+      [x.pair, x.people_count, x.events, x.avg_rethink_sec + 's',
+       x.max_rethink_sec + 's', x.people.join(', ')].forEach((v, i) => {
+        const td = document.createElement('td');
+        td.textContent = v; if(i === 5) td.className = 'mut';
+        tr.append(td);
+      });
+      b2.append(tr);
+    });
+    t.append(b2); root.append(t);
+  } else { root.append(note('No hesitation detected.')); }
+
+  root.append(h2('Notes & justification'));
+  if(r.notes.length){
+    r.notes.forEach(n => {
+      const d = document.createElement('div');
+      d.style.cssText = 'border-left:3px solid var(--acc);padding:2px 12px;margin:10px 0';
+      const head = document.createElement('div');
+      head.append(b(n.name), document.createTextNode(' '), pill(n.vote));
+      if(!n.online) head.append(pill('left','off'));
+      const body = document.createElement('div');
+      body.style.whiteSpace = 'pre-wrap'; body.textContent = n.note;
+      d.append(head, body); root.append(d);
+    });
+  } else { root.append(note('No notes submitted.')); }
+}
+function statBox(label, value, color){
+  const w = document.createElement('div');
+  const l = document.createElement('div'); l.className = 'mut small'; l.textContent = label;
+  const v = document.createElement('div'); v.className = 'big';
+  if(color) v.style.color = color;
+  v.textContent = value;
+  if(String(value).length > 10) v.style.fontSize = '18px';
+  w.append(l, v); return w;
+}
+function h2(t){ const e = document.createElement('h2'); e.style.marginTop='20px'; e.textContent=t; return e; }
+function note(t){ const e = document.createElement('p'); e.className='small mut'; e.textContent=t; return e; }
+
+/* leaving only marks us offline — the vote stays in the statistics */
+window.addEventListener('pagehide', () => {
+  const t = sessionStorage.getItem('pp_token_' + ROOM_ID);
+  if(t) navigator.sendBeacon('/api/r/' + encodeURIComponent(ROOM_ID)
+        + '/leave?token=' + encodeURIComponent(t));
+});
+</script>
+</body>
+</html>

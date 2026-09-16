@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Planning Poker{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+{% block body %}{% endblock %}
+
+<!-- shared sign-in dialog -->
+<div id="authDialog" class="overlay" hidden>
+  <div class="card auth">
+    <h2>Sign in</h2>
+    <p class="mut small">Access is protected by a 6-digit one-time code sent to your
+       e-mail. Your e-mail identifies you across all rooms.</p>
+    <label class="small mut" for="authEmail">E-mail address</label>
+    <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+    <button id="authSend" class="wide">Send me a code</button>
+
+    <div id="authStep2" hidden>
+      <label class="small mut" for="authCode" style="margin-top:14px;display:block">
+        6-digit code</label>
+      <input id="authCode" inputmode="numeric" maxlength="6" placeholder="______"
+             class="code">
+      <div id="authHint" class="small ok-txt"></div>
+      <button id="authVerify" class="wide">Verify &amp; continue</button>
+      <button id="authResend" class="wide ghost">Send a new code</button>
+    </div>
+    <div id="authError" class="small bad-txt"></div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/core.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
