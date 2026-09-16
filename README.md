@@ -31,7 +31,7 @@ Run commands from the repository root. There is currently no pinned dependency m
 Create the virtual environment once, then install Flask and start the application:
 
 ```powershell
-py -3 -m venv .venv
+python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install Flask
 .\.venv\Scripts\python.exe run.py
 ```
@@ -122,25 +122,25 @@ The current SMTP adapter uses plain `smtplib.SMTP` and does **not** implement SM
 
 Settings are defined in [`planning_poker/config.py`](planning_poker/config.py). Set environment variables **before launching Python** and restart the server after changes. `.env` files are not loaded automatically.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PP_ENV` | `development` | Only the exact value `production` disables development mode. |
-| `PP_SECRET_KEY` | `dev-secret-change-me` | Flask secret key; the custom bearer sessions are stored separately in memory. |
-| `PP_HESITATION_SEC` | `5.0` | Minimum delay for an adjacent-card hesitation event. |
-| `PP_OFFLINE_AFTER_SEC` | `25` | Presence timeout; does not transfer admin or remove current-round votes. |
-| `PP_ROOM_TTL_HOURS` | `24` | Default room inactivity lifetime; `0` disables expiry. |
-| `PP_OTP_LENGTH` | `6` | Generated code length; keep at six for the current UI. |
-| `PP_OTP_TTL_SEC` | `600` | Code lifetime. |
-| `PP_OTP_MAX_ATTEMPTS` | `5` | Maximum incorrect verification attempts per code. |
-| `PP_OTP_RESEND_SEC` | `15` | Resend interval while an existing challenge is present. |
-| `PP_SESSION_TTL_HOURS` | `12` | Verified session lifetime. |
-| `PP_MAILER` | `console` | Use `smtp` for SMTP delivery; other values select the mock adapter. |
-| `PP_MAIL_FROM` | `planning-poker@localhost` | SMTP sender address. |
-| `PP_SMTP_HOST` | `localhost` | SMTP server host. |
-| `PP_SMTP_PORT` | `25` | SMTP server port. |
-| `PP_EXPOSE_OTP` | `true` | Return the code for auto-fill when development mode is also enabled. |
-| `PP_HISTORY_DIR` | `<repository>/history` | Archive directory. |
-| `PP_OUTBOX_DIR` | `<repository>/var/outbox` | Mock email directory. |
+| Variable                 | Default                      | Purpose                                                                       |
+| ------------------------ | ---------------------------- | ----------------------------------------------------------------------------- |
+| `PP_ENV`               | `development`              | Only the exact value`production` disables development mode.                 |
+| `PP_SECRET_KEY`        | `dev-secret-change-me`     | Flask secret key; the custom bearer sessions are stored separately in memory. |
+| `PP_HESITATION_SEC`    | `5.0`                      | Minimum delay for an adjacent-card hesitation event.                          |
+| `PP_OFFLINE_AFTER_SEC` | `25`                       | Presence timeout; does not transfer admin or remove current-round votes.      |
+| `PP_ROOM_TTL_HOURS`    | `24`                       | Default room inactivity lifetime;`0` disables expiry.                       |
+| `PP_OTP_LENGTH`        | `6`                        | Generated code length; keep at six for the current UI.                        |
+| `PP_OTP_TTL_SEC`       | `600`                      | Code lifetime.                                                                |
+| `PP_OTP_MAX_ATTEMPTS`  | `5`                        | Maximum incorrect verification attempts per code.                             |
+| `PP_OTP_RESEND_SEC`    | `15`                       | Resend interval while an existing challenge is present.                       |
+| `PP_SESSION_TTL_HOURS` | `12`                       | Verified session lifetime.                                                    |
+| `PP_MAILER`            | `console`                  | Use`smtp` for SMTP delivery; other values select the mock adapter.          |
+| `PP_MAIL_FROM`         | `planning-poker@localhost` | SMTP sender address.                                                          |
+| `PP_SMTP_HOST`         | `localhost`                | SMTP server host.                                                             |
+| `PP_SMTP_PORT`         | `25`                       | SMTP server port.                                                             |
+| `PP_EXPOSE_OTP`        | `true`                     | Return the code for auto-fill when development mode is also enabled.          |
+| `PP_HISTORY_DIR`       | `<repository>/history`     | Archive directory.                                                            |
+| `PP_OUTBOX_DIR`        | `<repository>/var/outbox`  | Mock email directory.                                                         |
 
 For boolean environment variables, `1`, `true`, `yes`, and `on` enable the setting; other supplied values disable it.
 
@@ -194,32 +194,32 @@ The `.gitignore` excludes new archives, mock emails, virtual environments, and b
 
 The browser sends verified session tokens using `Authorization: Bearer <token>`. Authentication and role checks run on the server; hiding a control in the browser is not the authorization mechanism.
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | `/` | Landing page. |
-| GET | `/r/<room_id>` | Room page. |
-| GET | `/archives` | Archive viewer page. |
-| GET | `/healthz` | Application health and environment. |
-| POST | `/api/auth/request-code` | Request a code with `{ "email": "person@example.com" }`. |
-| POST | `/api/auth/verify` | Verify `{ "email": "person@example.com", "code": "123456" }` and receive a session token. |
-| GET | `/api/auth/me` | Read the verified identity. |
-| POST | `/api/auth/logout` | Revoke the supplied session. |
-| POST | `/api/rooms` | Create a room with optional `room_name`. |
-| GET | `/api/rooms/<room_id>` | Public room existence/name lookup. |
-| GET | `/api/r/<room_id>/info` | Signed-in room introduction. |
-| POST | `/api/r/<room_id>/join` | Join using a display `name`. |
-| GET | `/api/r/<room_id>/state` | Read room state using a verified session. |
-| POST | `/api/r/<room_id>/vote` | Submit card `value`. |
-| POST | `/api/r/<room_id>/note` | Save `note`. |
-| POST | `/api/r/<room_id>/leave` | Mark the participant offline. |
-| POST | `/api/r/<room_id>/task` | Admin: save `title` and `description`. |
-| POST | `/api/r/<room_id>/reveal` | Admin: set boolean `revealed`. |
-| POST | `/api/r/<room_id>/close` | Admin: close using `final_estimate`. |
-| POST | `/api/r/<room_id>/new-round` | Admin: start the next round. |
-| POST | `/api/r/<room_id>/transfer-admin` | Admin: transfer to `participant_id`. |
-| POST | `/api/r/<room_id>/settings` | Admin: update `ttl_hours` or `room_name`. |
-| GET | `/api/archives` | List archives permitted for the signed-in email. |
-| GET | `/api/archives/<room_id>` | Read an archive after checking its saved admin permissions. |
+| Method | Path                                | Purpose                                                                                    |
+| ------ | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/`                               | Landing page.                                                                              |
+| GET    | `/r/<room_id>`                    | Room page.                                                                                 |
+| GET    | `/archives`                       | Archive viewer page.                                                                       |
+| GET    | `/healthz`                        | Application health and environment.                                                        |
+| POST   | `/api/auth/request-code`          | Request a code with`{ "email": "person@example.com" }`.                                  |
+| POST   | `/api/auth/verify`                | Verify`{ "email": "person@example.com", "code": "123456" }` and receive a session token. |
+| GET    | `/api/auth/me`                    | Read the verified identity.                                                                |
+| POST   | `/api/auth/logout`                | Revoke the supplied session.                                                               |
+| POST   | `/api/rooms`                      | Create a room with optional`room_name`.                                                  |
+| GET    | `/api/rooms/<room_id>`            | Public room existence/name lookup.                                                         |
+| GET    | `/api/r/<room_id>/info`           | Signed-in room introduction.                                                               |
+| POST   | `/api/r/<room_id>/join`           | Join using a display`name`.                                                              |
+| GET    | `/api/r/<room_id>/state`          | Read room state using a verified session.                                                  |
+| POST   | `/api/r/<room_id>/vote`           | Submit card`value`.                                                                      |
+| POST   | `/api/r/<room_id>/note`           | Save`note`.                                                                              |
+| POST   | `/api/r/<room_id>/leave`          | Mark the participant offline.                                                              |
+| POST   | `/api/r/<room_id>/task`           | Admin: save`title` and `description`.                                                  |
+| POST   | `/api/r/<room_id>/reveal`         | Admin: set boolean`revealed`.                                                            |
+| POST   | `/api/r/<room_id>/close`          | Admin: close using`final_estimate`.                                                      |
+| POST   | `/api/r/<room_id>/new-round`      | Admin: start the next round.                                                               |
+| POST   | `/api/r/<room_id>/transfer-admin` | Admin: transfer to`participant_id`.                                                      |
+| POST   | `/api/r/<room_id>/settings`       | Admin: update`ttl_hours` or `room_name`.                                               |
+| GET    | `/api/archives`                   | List archives permitted for the signed-in email.                                           |
+| GET    | `/api/archives/<room_id>`         | Read an archive after checking its saved admin permissions.                                |
 
 ## Known limitations
 
@@ -240,15 +240,15 @@ Invoke-RestMethod http://localhost:5000/healthz
 
 A manual smoke check is to create a room, join with a second email, submit votes, reveal them, choose a final estimate, close the round, and inspect both archive views. Check that a participant who has never been admin cannot retrieve that archive. This repository currently has no committed automated test suite.
 
-| Symptom | Check |
-| --- | --- |
-| PowerShell cannot find `/c:/.../python.exe` | Use `.\.venv\Scripts\python.exe`; `/c:/...` is not the native PowerShell path syntax. |
-| `No module named flask` | Install with `.\.venv\Scripts\python.exe -m pip install Flask` so it uses the same interpreter. |
-| The old interface appears | Start `run.py`, not the root `app.py`. |
-| No email arrives locally | Default delivery is mocked; inspect the auto-filled code, server log, or `var/outbox/`. |
-| Code is expired or incorrect | Request a new code and verify the same email; another request for that email replaces the prior code. |
-| Styling appears unchanged | Hard-refresh with `Ctrl+F5`. The shared stylesheet includes fixes for hidden dialogs and archive column spacing. |
-| Room not found after restarting | Live rooms are in memory; create a new room. Existing archives remain separate. |
-| A newly assigned admin cannot open an archive | See the delayed archive permission persistence limitation above. |
-| Closing a round reports a write error | Check directory permissions and disk space, and inspect the JSON before retrying because a partial commit may already exist. |
-| Port 5000 is already in use | Stop the other server before launching this one. |
+| Symptom                                       | Check                                                                                                                        |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| PowerShell cannot find`/c:/.../python.exe`  | Use`.\.venv\Scripts\python.exe`; `/c:/...` is not the native PowerShell path syntax.                                     |
+| `No module named flask`                     | Install with`.\.venv\Scripts\python.exe -m pip install Flask` so it uses the same interpreter.                             |
+| The old interface appears                     | Start`run.py`, not the root `app.py`.                                                                                    |
+| No email arrives locally                      | Default delivery is mocked; inspect the auto-filled code, server log, or`var/outbox/`.                                     |
+| Code is expired or incorrect                  | Request a new code and verify the same email; another request for that email replaces the prior code.                        |
+| Styling appears unchanged                     | Hard-refresh with`Ctrl+F5`. The shared stylesheet includes fixes for hidden dialogs and archive column spacing.            |
+| Room not found after restarting               | Live rooms are in memory; create a new room. Existing archives remain separate.                                              |
+| A newly assigned admin cannot open an archive | See the delayed archive permission persistence limitation above.                                                             |
+| Closing a round reports a write error         | Check directory permissions and disk space, and inspect the JSON before retrying because a partial commit may already exist. |
+| Port 5000 is already in use                   | Stop the other server before launching this one.                                                                             |
